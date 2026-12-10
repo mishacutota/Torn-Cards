@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Рваные карточки</title>
+<style>
+  :root{
+    --bg:#08080b;
+    --bg-grad:#0d0d12;
+    --panel:#111116;
+    --panel-2:#16161d;
+    --panel-3:#1c1c25;
+    --panel-hover:#21212c;
+    --border:#22222b;
+    --border-2:#2b2b36;
+    --border-3:#363642;
+    --text:#f0f0f5;
+    --text-dim:#9292a8;
+    --text-dimmer:#5e5e72;
+    --accent:#ffb84d;
+    --accent-2:#ff7a45;
+    --accent-hover:#ffcb6b;
+    --accent-dim:rgba(255,184,77,.12);
+    --accent-glow:rgba(255,160,60,.35);
+    --r-lg:16px; --r:12px; --r-sm:9px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+    background:var(--bg);color:var(--text);overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- Layout ---------- */
+  .app{
+    display:flex;
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+  }
+
+  .sidebar{
+    width:352px;flex:0 0 352px;min-height:0;
+    background:linear-gradient(180deg,var(--bg-grad) 0%,var(--bg) 100%);
+    border-right:1px solid var(--border);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+
+  /* ---------- Sidebar top (brand + upload + tabs) ---------- */
+  .sidebar-top{
+    flex-shrink:0;
+    padding:18px 18px 12px;
+    display:flex;flex-direction:column;gap:14px;
+    border-bottom:1px solid var(--border);
+  }
+
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{
+    width:40px;height:40px;border-radius:11px;
+    background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 100%);
+    display:flex;align-items:center;justify-content:center;color:#1a1008;flex-shrink:0;
+    box-shadow:0 6px 24px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .brand-title{font-size:15px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .brand-sub{font-size:11px;color:var(--text-dim);margin-top:2px;font-weight:500}
+
+  .upload-btn{
+    width:100%;padding:12px 14px;border-radius:var(--r-sm);
+    border:1.5px dashed var(--border-3);
+    background:linear-gradient(180deg,rgba(255,184,77,.04),rgba(255,184,77,.01));
+    color:var(--text);font:inherit;font-size:13px;font-weight:600;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;
+    transition:all .2s;
+  }
+  .upload-btn:hover{
+    border-color:var(--accent);color:var(--accent);
+    background:linear-gradient(180deg,rgba(255,184,77,.1),rgba(255,184,77,.03));
+  }
+  .upload-btn:active{transform:scale(.99)}
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex;gap:3px;padding:3px;
+    background:var(--panel);border-radius:10px;
+    border:1px solid var(--border);
+  }
+  .tab-btn{
+    flex:1;padding:9px 4px;font:inherit;font-size:11.5px;font-weight:600;
+    color:var(--text-dim);background:transparent;border:none;border-radius:7px;
+    cursor:pointer;transition:all .18s;white-space:nowrap;
+  }
+  .tab-btn:hover{color:var(--text);background:var(--panel-3)}
+  .tab-btn.active{
+    color:#1a1008;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 2px 10px var(--accent-glow);
+  }
+
+  /* ---------- Sidebar scroll (critical fix) ---------- */
+  .sidebar-scroll{
+    flex:1 1 auto;
+    min-height:0;          /* ← ГЛАВНЫЙ ФИКС: без него скролл не работает! */
+    overflow-y:auto;
+    overflow-x:hidden;
+    padding:16px 18px 20px;
+    scrollbar-width:thin;scrollbar-color:#33333c transparent;
+    scroll-behavior:smooth;
+  }
+  .sidebar-scroll::-webkit-scrollbar{width:9px}
+  .sidebar-scroll::-webkit-scrollbar-track{background:transparent}
+  .sidebar-scroll::-webkit-scrollbar-thumb{
+    background:#2a2a34;border-radius:5px;border:2px solid var(--bg);
+  }
+  .sidebar-scroll::-webkit-scrollbar-thumb:hover{background:#38384a}
+
+  /* ---------- Tab content ---------- */
+  .tab-content{display:none;flex-direction:column;gap:14px}
+  .tab-content.active{display:flex}
+
+  /* ---------- Section ---------- */
+  .section{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--r);
+    overflow:hidden;
+    transition:border-color .2s;
+  }
+  .section:hover{border-color:var(--border-2)}
+  .section-head{
+    padding:11px 13px;
+    display:flex;align-items:center;gap:10px;
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border-bottom:1px solid var(--border);
+    font-size:12px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.06em;
+  }
+  .section-icon{
+    width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+    background:var(--accent-dim);border-radius:6px;font-size:12px;flex-shrink:0;
+    border:1px solid rgba(255,184,77,.18);
+  }
+  .section-body{padding:12px 13px 13px;display:flex;flex-direction:column;gap:12px}
+
+  /* ---------- Controls ---------- */
+  .row label{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:11.5px;color:var(--text-dim);margin-bottom:7px;font-weight:500;
+  }
+  .row .val{
+    color:var(--text);font-variant-numeric:tabular-nums;font-weight:700;font-size:11.5px;
+    background:var(--panel-3);padding:2px 7px;border-radius:5px;
+    border:1px solid var(--border-2);min-width:42px;text-align:center;
+  }
+
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;
+    background:var(--panel-3);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--accent);cursor:pointer;
+    border:3px solid var(--panel);
+    box-shadow:0 0 0 1px var(--accent),0 2px 8px rgba(0,0,0,.4);
+    transition:transform .12s,box-shadow .12s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover{
+    transform:scale(1.15);
+    box-shadow:0 0 0 1px var(--accent),0 2px 12px rgba(255,184,77,.5);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;
+    border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent);
+  }
+
+  .switchrow{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    font-size:12px;color:var(--text);padding:2px 0;font-weight:500;
+  }
+  .switchrow .switch-label{flex:1}
+  .switchrow small{
+    display:block;font-size:10.5px;color:var(--text-dimmer);font-weight:400;
+    margin-top:3px;line-height:1.4;
+  }
+  .switch{
+    -webkit-appearance:none;appearance:none;
+    width:40px;height:22px;border-radius:11px;
+    background:var(--panel-3);position:relative;cursor:pointer;outline:none;
+    transition:background .2s;flex-shrink:0;border:1px solid var(--border-2);
+  }
+  .switch::after{
+    content:'';position:absolute;top:3px;left:3px;
+    width:14px;height:14px;border-radius:50%;
+    background:#6b6b7a;transition:transform .2s,background .2s;
+  }
+  .switch:checked{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
+  .switch:checked::after{transform:translateX(18px);background:#1a1008}
+
+  input[type=color]{
+    -webkit-appearance:none;appearance:none;width:48px;height:30px;border:none;
+    background:none;cursor:pointer;padding:0;border-radius:8px;
+  }
+  input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+  input[type=color]::-webkit-color-swatch{border:1px solid var(--border-3);border-radius:8px}
+  input[type=color]::-moz-color-swatch{border:1px solid var(--border-3);border-radius:8px}
+
+  select{
+    font:inherit;font-size:12.5px;padding:9px 11px;border-radius:var(--r-sm);
+    border:1px solid var(--border-2);background:var(--panel-3);color:var(--text);
+    cursor:pointer;width:100%;outline:none;transition:all .15s;font-weight:500;
+  }
+  select:hover{border-color:var(--border-3);background:var(--panel-hover)}
+  select:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+
+  .btn{
+    font:inherit;font-size:12.5px;font-weight:600;padding:10px 13px;border-radius:var(--r-sm);
+    border:1px solid var(--border-2);background:var(--panel-3);color:var(--text);
+    cursor:pointer;transition:all .15s;width:100%;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:hover{background:var(--panel-hover);border-color:var(--border-3)}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    border-color:transparent;color:#1a1008;font-weight:700;
+    box-shadow:0 4px 20px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .btn.primary:hover{
+    background:linear-gradient(135deg,var(--accent-hover),#ffa055);
+    box-shadow:0 6px 26px rgba(255,160,60,.5);
+  }
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .presets button{
+    font:inherit;font-size:11.5px;font-weight:600;padding:9px 8px;border-radius:var(--r-sm);
+    border:1px solid var(--border-2);background:var(--panel-3);color:var(--text-dim);
+    cursor:pointer;transition:all .15s;
+  }
+  .presets button:hover{
+    border-color:var(--accent);color:var(--accent);
+    background:var(--accent-dim);transform:translateY(-1px);
+  }
+
+  .export-label{
+    font-size:10.5px;color:var(--text-dimmer);font-weight:700;
+    text-transform:uppercase;letter-spacing:.1em;margin-top:2px;
+  }
+  .export-row{display:grid;grid-template-columns:1fr 100px;gap:7px}
+
+  .empty-tip{
+    padding:18px 14px;text-align:center;font-size:12px;
+    color:var(--text-dimmer);line-height:1.5;
+  }
+
+  /* ---------- Stage ---------- */
+  .stage{
+    flex:1;min-width:0;min-height:0;
+    display:flex;align-items:center;justify-content:center;
+    padding:32px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(ellipse at 30% 20%,rgba(255,184,77,.04) 0%,transparent 55%),
+      radial-gradient(ellipse at 70% 80%,rgba(255,122,69,.03) 0%,transparent 55%),
+      radial-gradient(circle,rgba(255,255,255,.025) 1px,transparent 1px);
+    background-size:auto,auto,22px 22px;
+  }
+  .canvas-wrap{
+    position:relative;max-width:100%;max-height:100%;display:flex;
+    align-items:center;justify-content:center;
+  }
+  canvas{
+    max-width:100%;max-height:100%;border-radius:16px;display:block;
+    box-shadow:
+      0 40px 100px rgba(0,0,0,.65),
+      0 0 0 1px rgba(255,255,255,.04),
+      0 0 60px rgba(255,184,77,.05);
+    cursor:grab;touch-action:none;transition:box-shadow .3s;
+  }
+  canvas:active{cursor:grabbing}
+  canvas.empty{cursor:pointer}
+  canvas.transparent{
+    background-color:#16161b;
+    background-image:
+      linear-gradient(45deg,#1e1e24 25%,transparent 25%),
+      linear-gradient(-45deg,#1e1e24 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#1e1e24 75%),
+      linear-gradient(-45deg,transparent 75%,#1e1e24 75%);
+    background-size:20px 20px;
+    background-position:0 0,0 10px,10px -10px,-10px 0px;
+  }
+
+  .stage.drag::after{
+    content:'Отпустите, чтобы загрузить';
+    position:absolute;inset:32px;border:2px dashed var(--accent);border-radius:20px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(255,184,77,.08);color:var(--accent);font-weight:700;font-size:17px;
+    pointer-events:none;backdrop-filter:blur(4px);z-index:10;
+  }
+
+  .rec-indicator{
+    position:absolute;top:22px;right:22px;
+    background:rgba(15,15,20,.88);backdrop-filter:blur(14px);
+    padding:11px 17px;border-radius:22px;
+    display:flex;align-items:center;gap:10px;
+    font-size:13px;font-weight:600;color:#fff;
+    opacity:0;transform:translateY(-12px);
+    transition:opacity .25s,transform .25s;pointer-events:none;z-index:100;
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 8px 32px rgba(0,0,0,.5);
+  }
+  .rec-indicator.show{opacity:1;transform:translateY(0)}
+  .rec-dot{
+    width:10px;height:10px;border-radius:50%;background:#ff3b3b;
+    animation:pulse 1s infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,59,59,.7)}
+    50%{opacity:.55;box-shadow:0 0 0 8px rgba(255,59,59,0)}
+  }
+
+  .toast{
+    position:fixed;bottom:26px;left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:rgba(31,31,38,.96);backdrop-filter:blur(14px);
+    color:var(--text);padding:12px 20px;border-radius:var(--r);
+    border:1px solid var(--border-3);font-size:13.5px;font-weight:600;
+    opacity:0;transition:opacity .25s,transform .25s;z-index:1000;
+    box-shadow:0 16px 48px rgba(0,0,0,.6);
+    pointer-events:none;max-width:calc(100vw - 40px);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.success{border-color:rgba(95,217,122,.5);color:#a0f0b0}
+  .toast.error{border-color:rgba(255,90,90,.5);color:#ffb0b0}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px){
+    .app{flex-direction:column;height:auto;min-height:100vh}
+    body{overflow:auto}
+    .sidebar{
+      width:100%;flex:none;border-right:none;
+      border-bottom:1px solid var(--border);
+      max-height:none;
+    }
+    .sidebar-scroll{overflow:visible;min-height:auto;padding:16px}
+    .sidebar-top{padding:16px}
+    .stage{padding:16px;min-height:60vh}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+            <path d="M4 4 L20 4 L20 20 L4 20 Z" stroke-dasharray="2.4 2.4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Torn Cards</div>
+          <div class="brand-sub">Рваные карточки</div>
+        </div>
+      </div>
+
+      <button class="upload-btn" id="pickBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Загрузить картинку</span>
+      </button>
+      <input type="file" id="file" accept="image/*" hidden>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="main">Основное</button>
+        <button class="tab-btn" data-tab="style">Стиль</button>
+        <button class="tab-btn" data-tab="anim">Анимация</button>
+        <button class="tab-btn" data-tab="export">Экспорт</button>
+      </div>
+    </div>
+
+    <div class="sidebar-scroll">
+      <!-- ═════════ ТАБ: ОСНОВНОЕ ═════════ -->
+      <div class="tab-content active" data-tab-content="main">
+        <div class="section">
+          <div class="section-head"><span class="section-icon">🎨</span><span>Пресеты</span></div>
+          <div class="section-body">
+            <div class="presets">
+              <button data-preset="classic">Классика</button>
+              <button data-preset="soft">Мягкая</button>
+              <button data-preset="dramatic">Драма</button>
+              <button data-preset="torn">Рваная</button>
+              <button data-preset="minimal">Минимал</button>
+              <button data-preset="wild">Дикая</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span class="section-icon">✂️</span><span>Рваный край</span></div>
+          <div class="section-body">
+            <div class="row">
+              <label>Рваность <span class="val" data-val="tear">14</span></label>
+              <input type="range" data-key="tear" min="0" max="60" step="1" value="14">
+            </div>
+            <div class="row">
+              <label>Детализация <span class="val" data-val="detail">40</span></label>
+              <input type="range" data-key="detail" min="6" max="140" step="1" value="40">
+            </div>
+            <button class="btn" id="reseed">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+              Новый рисунок
+            </button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span class="section-icon">🎭</span><span>Объём (дубликат)</span></div>
+          <div class="section-body">
+            <div class="row">
+              <label>Смещение X <span class="val" data-val="shadowX">0</span></label>
+              <input type="range" data-key="shadowX" min="-250" max="250" step="1" value="0">
+            </div>
+            <div class="row">
+              <label>Смещение Y <span class="val" data-val="shadowY">30</span></label>
+              <input type="range" data-key="shadowY" min="-250" max="250" step="1" value="30">
+            </div>
+            <div class="row">
+              <label>Затемнение <span class="val" data-val="shadowDark">42%</span></label>
+              <input type="range" data-key="shadowDark" min="0" max="0.95" step="0.01" value="0.42">
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span class="section-icon">🔄</span><span>Трансформация</span></div>
+          <div class="section-body">
+            <div class="row">
+              <label>Масштаб <span class="val" data-val="scale">1.00</span></label>
+              <input type="range" data-key="scale" min="0.15" max="3" step="0.01" value="1">
+            </div>
+            <div class="row">
+              <label>Поворот <span class="val" data-val="rot">0°</span></label>
+              <input type="range" data-key="rot" min="-45" max="45" step="1" value="0">
+            </div>
+            <button class="btn" id="centerBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><line x1="12" y1="3" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="21"/><line x1="3" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="21" y2="12"/></svg>
+              По центру
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═════════ ТАБ: СТИЛЬ ═════════ -->
+      <div class="tab-content" data-tab-content="style">
+        <div class="section">
+          <div class="section-head"><span class="section-icon">✨</span><span>Эффекты</span></div>
+          <div class="section-body">
+            <div class="row">
+              <label>Зерно бумаги <span class="val" data-val="grain">40%</span></label>
+              <input type="range" data-key="grain" min="0" max="1" step="0.01" value="0.4">
+            </div>
+            <div class="row">
+              <label>Виньетка <span class="val" data-val="vignette">0%</span></label>
+              <input type="range" data-key="vignette" min="0" max="1" step="0.01" value="0">
+            </div>
+            <div class="switchrow">
+              <div class="switch-label">
+                Подсветка края
+                <small>мягкий блик по контуру</small>
+              </div>
+              <input type="checkbox" class="switch" id="edgeHighlight">
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span class="section-icon">🌈</span><span>Фон</span></div>
+          <div class="section-body">
+            <div class="switchrow">
+              <div class="switch-label">
+                Прозрачный
+                <small>PNG/WebM с альфа-каналом</small>
+              </div>
+              <input type="checkbox" class="switch" id="transparent">
+            </div>
+            <div class="switchrow" id="bgRow">
+              <span>Цвет фона</span>
+              <input type="color" id="bg" value="#f3ede2">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═════════ ТАБ: АНИМАЦИЯ ═════════ -->
+      <div class="tab-content" data-tab-content="anim">
+        <div class="section">
+          <div class="section-head"><span class="section-icon">🎬</span><span>Режим анимации</span></div>
+          <div class="section-body">
+            <select id="animMode">
+              <option value="none">Без анимации</option>
+              <option value="float">Парение</option>
+              <option value="sway">Покачивание</option>
+              <option value="pulse">Дыхание</option>
+              <option value="shake">Тряска</option>
+              <option value="tear">Разрыв</option>
+            </select>
+            <div class="row">
+              <label>Скорость <span class="val" data-val="animSpeed">1.00×</span></label>
+              <input type="range" data-key="animSpeed" min="0.1" max="3" step="0.05" value="1">
+            </div>
+            <div class="row">
+              <label>Интенсивность <span class="val" data-val="animIntensity">1.00×</span></label>
+              <input type="range" data-key="animIntensity" min="0" max="2.5" step="0.05" value="1">
+            </div>
+          </div>
+        </div>
+        <div class="empty-tip">
+          💡 Анимация видна сразу на холсте. Для экспорта видео с анимацией — вкладка «Экспорт».
+        </div>
+      </div>
+
+      <!-- ═════════ ТАБ: ЭКСПОРТ ═════════ -->
+      <div class="tab-content" data-tab-content="export">
+        <div class="section">
+          <div class="section-head"><span class="section-icon">🖼</span><span>Картинка (PNG)</span></div>
+          <div class="section-body">
+            <button class="btn primary" id="downloadPng">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Скачать PNG
+            </button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span class="section-icon">🎥</span><span>Видео</span></div>
+          <div class="section-body">
+            <div class="export-row">
+              <select id="videoFormat">
+                <option value="webm">WebM · прозрачный</option>
+                <option value="mp4">MP4 · с фоном</option>
+              </select>
+              <select id="videoDuration">
+                <option value="2">2 сек</option>
+                <option value="3" selected>3 сек</option>
+                <option value="5">5 сек</option>
+                <option value="10">10 сек</option>
+              </select>
+            </div>
+            <button class="btn" id="downloadVideo">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              Скачать видео
+            </button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span class="section-icon">⚙️</span><span>Сброс</span></div>
+          <div class="section-body">
+            <button class="btn" id="resetBtn" style="color:var(--text-dim)">Сбросить всё</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="canvas-wrap">
+      <canvas id="c"></canvas>
+    </div>
+    <div class="rec-indicator" id="recIndicator">
+      <span class="rec-dot"></span>
+      <span>Запись · <span id="recTime">0.0</span> с</span>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const SIZE = 1200;
+  canvas.width = canvas.height = SIZE;
+
+  const canRecord = typeof MediaRecorder !== 'undefined'
+    && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+
+  const defaults = {
+    tear: 14, detail: 40,
+    shadowX: 0, shadowY: 30, shadowDark: 0.42,
+    scale: 1, rot: 0,
+    grain: 0.4, vignette: 0,
+    edgeHighlight: false,
+    animMode: 'none', animSpeed: 1, animIntensity: 1
+  };
+
+  const state = {
+    img: null, imgW: 0, imgH: 0,
+    posX: 0, posY: 0,
+    ...defaults,
+    bg: '#f3ede2',
+    transparent: false,
+    seed: Math.floor(Math.random() * 1000000)
+  };
+
+  const presets = {
+    classic:  { tear: 14, detail: 40, shadowX: 0,   shadowY: 30, shadowDark: 0.42 },
+    soft:     { tear: 6,  detail: 70, shadowX: 0,   shadowY: 20, shadowDark: 0.28 },
+    dramatic: { tear: 26, detail: 30, shadowX: -30, shadowY: 50, shadowDark: 0.65 },
+    torn:     { tear: 32, detail: 90, shadowX: 15,  shadowY: 25, shadowDark: 0.35 },
+    minimal:  { tear: 4,  detail: 100, shadowX: 0,  shadowY: 15, shadowDark: 0.2 },
+    wild:     { tear: 45, detail: 120, shadowX: -50, shadowY: 55, shadowDark: 0.5 }
+  };
+
+  /* ---------- grain ---------- */
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = grainCanvas.height = 256;
+  {
+    const g = grainCanvas.getContext('2d');
+    const d = g.createImageData(256, 256);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = 128 + (Math.random() - 0.5) * 170;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+      d.data[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+  }
+  const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+
+  /* ---------- noise ---------- */
+  function hash1(n, seed) {
+    const x = Math.sin(n * 127.1 + seed * 0.137) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+  function vnoise(x, seed) {
+    const i = Math.floor(x);
+    const f = x - i;
+    const u = f * f * (3 - 2 * f);
+    return hash1(i, seed) * (1 - u) + hash1(i + 1, seed) * u;
+  }
+  function fbm(x, seed) {
+    return vnoise(x, seed) * 0.6 + vnoise(x * 2.17 + 13.7, seed) * 0.28 + vnoise(x * 4.53 + 71.3, seed) * 0.12;
+  }
+
+  /* ---------- torn edge ---------- */
+  function buildTornPoints(w, h, amp, segs, seed) {
+    const pts = [];
+    const freq = Math.max(1, segs * 0.55);
+    const jit = (k, off) => (fbm(k, seed + off * 17.3) - 0.5) * 2 * amp;
+    const taper = i => Math.min(1, i / 3, (segs - i) / 3);
+    for (let i = 0; i <= segs; i++) { const t = i/segs; pts.push([t*w, jit(t*freq,1)*taper(i)]); }
+    for (let i = 0; i <= segs; i++) { const t = i/segs; pts.push([w + jit(t*freq,137.3)*taper(i), t*h]); }
+    for (let i = 0; i <= segs; i++) { const t = i/segs; pts.push([w - t*w, h + jit(t*freq,311.9)*taper(i)]); }
+    for (let i = 0; i <= segs; i++) { const t = i/segs; pts.push([jit(t*freq,517.1)*taper(i), h - t*h]); }
+    return pts;
+  }
+  function tracePath(c, pts) {
+    c.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.closePath();
+  }
+
+  /* ---------- animation math ---------- */
+  function computeAnim(t) {
+    const mode = state.animMode;
+    if (mode === 'none' || state.animIntensity <= 0) {
+      return { offX:0, offY:0, rot:0, scaleMul:1, shadowX:0, shadowY:0 };
+    }
+    const speed = state.animSpeed;
+    const inten = state.animIntensity;
+    const tt = t * speed * Math.PI * 2;
+    let offX=0, offY=0, rot=0, scaleMul=1, shadowX=0, shadowY=0;
+
+    switch(mode){
+      case 'float':
+        offX = Math.sin(tt*0.6)*14*inten;
+        offY = Math.cos(tt*0.9)*10*inten;
+        rot  = Math.sin(tt*0.4)*2*inten;
+        break;
+      case 'sway':
+        rot  = Math.sin(tt)*5*inten;
+        offX = Math.sin(tt)*3*inten;
+        break;
+      case 'pulse':
+        scaleMul = 1 + Math.sin(tt)*0.04*inten;
+        break;
+      case 'shake':
+        offX = (Math.sin(tt*8.1)+Math.sin(tt*13.7)*0.55)*5*inten;
+        offY = (Math.cos(tt*9.3)+Math.cos(tt*11.1)*0.55)*5*inten;
+        rot  = Math.sin(tt*6.3)*2.5*inten;
+        break;
+      case 'tear': {
+        const phase = (Math.sin(tt*0.7)+1)/2;
+        const ease = phase*phase*(3-2*phase);
+        shadowX = ease*55*inten;
+        shadowY = ease*42*inten;
+        offX = -ease*10*inten;
+        rot  = Math.sin(tt*1.5)*1.5*inten;
+        break;
+      }
+    }
+    return { offX, offY, rot, scaleMul, shadowX, shadowY };
+  }
+
+  /* ---------- render ---------- */
+  function render(t = 0) {
+    const W = canvas.width, H = canvas.height;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.clearRect(0,0,W,H);
+
+    if (!state.transparent) {
+      ctx.fillStyle = state.bg;
+      ctx.fillRect(0,0,W,H);
+    }
+    if (!state.img) { drawEmpty(); return; }
+
+    const anim = computeAnim(t);
+    const w = state.imgW, h = state.imgH;
+    const pts = buildTornPoints(w, h, state.tear, state.detail, state.seed);
+
+    ctx.save();
+    ctx.translate(W/2 + state.posX + anim.offX, H/2 + state.posY + anim.offY);
+    ctx.rotate((state.rot + anim.rot) * Math.PI/180);
+    const s = state.scale * anim.scaleMul;
+    ctx.scale(s, s);
+    ctx.translate(-w/2, -h/2);
+
+    if (state.shadowDark > 0.005) {
+      ctx.save();
+      ctx.translate(state.shadowX + anim.shadowX, state.shadowY + anim.shadowY);
+      drawCardContent(pts, w, h, true);
+      ctx.restore();
+    }
+    drawCardContent(pts, w, h, false);
+    ctx.restore();
+  }
+
+  function drawCardContent(pts, w, h, isShadow) {
+    ctx.save();
+    ctx.beginPath();
+    tracePath(ctx, pts);
+    ctx.clip();
+
+    ctx.drawImage(state.img, 0, 0, w, h);
+
+    if (isShadow) {
+      ctx.fillStyle = `rgba(0,0,0,${state.shadowDark})`;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      if (state.vignette > 0) {
+        const r = Math.max(w, h) * 0.72;
+        const grad = ctx.createRadialGradient(w/2, h/2, Math.min(w,h)*0.28, w/2, h/2, r);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, `rgba(0,0,0,${state.vignette*0.65})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (state.grain > 0.005) {
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.globalAlpha = state.grain;
+        ctx.fillStyle = grainPattern;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+      }
+      if (state.edgeHighlight) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        tracePath(ctx, pts);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawEmpty() {
+    const W = canvas.width, H = canvas.height;
+    const cx = W/2, cy = H/2;
+    const w = 420, h = 300;
+    const pts = buildTornPoints(w, h, 11, 44, 12345);
+
+    ctx.save();
+    ctx.translate(cx - w/2, cy - h/2 - 80);
+    ctx.strokeStyle = 'rgba(255,184,77,0.4)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([10,7]);
+    ctx.beginPath();
+    tracePath(ctx, pts);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(240,240,245,0.92)';
+    ctx.font = '700 34px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+    ctx.fillText('Загрузите изображение', cx, cy + 180);
+    ctx.fillStyle = 'rgba(146,146,168,0.75)';
+    ctx.font = '400 20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+    ctx.fillText('Перетащите файл, вставьте из буфера или нажмите кнопку', cx, cy + 225);
+    ctx.restore();
+  }
+
+  /* ---------- animation loop ---------- */
+  let animStart = 0;
+  let animFrameId = null;
+  let recording = null;
+
+  function ensureAnimLoop() {
+    if (animFrameId === null) {
+      animStart = 0;
+      animFrameId = requestAnimationFrame(animLoop);
+    }
+  }
+  function animLoop(ts) {
+    if (!animStart) animStart = ts;
+    const t = (ts - animStart) / 1000;
+    render(t);
+
+    if (recording && !recording.stopping) {
+      const elapsed = (ts - recording.startTime) / 1000;
+      const el = document.getElementById('recTime');
+      if (el) el.textContent = elapsed.toFixed(1);
+      if (elapsed >= recording.duration) {
+        recording.stopping = true;
+        try { recording.recorder.stop(); } catch(_){}
+      }
+    }
+    const keepGoing = state.animMode !== 'none' || recording;
+    if (keepGoing) animFrameId = requestAnimationFrame(animLoop);
+    else animFrameId = null;
+  }
+  function updateAnimState() {
+    if (state.animMode !== 'none' || recording) ensureAnimLoop();
+    else if (animFrameId !== null) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+      render(0);
+    }
+  }
+
+  /* ---------- image load ---------- */
+  function loadImage(src) {
+    const img = new Image();
+    img.onload = () => {
+      let iw = img.naturalWidth, ih = img.naturalHeight;
+      const MAX = 2400;
+      if (Math.max(iw, ih) > MAX) {
+        const k = MAX / Math.max(iw, ih);
+        iw = Math.round(iw * k);
+        ih = Math.round(ih * k);
+        const c = document.createElement('canvas');
+        c.width = iw; c.height = ih;
+        const g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(img, 0, 0, iw, ih);
+        state.img = c;
+      } else state.img = img;
+      state.imgW = iw; state.imgH = ih;
+
+      state.scale = Math.min(SIZE * 0.78 / iw, SIZE * 0.78 / ih, 2.5);
+      state.posX = 0; state.posY = 0; state.rot = 0;
+
+      syncUI();
+      canvas.classList.remove('empty');
+      render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+      toast('Картинка загружена', 'success');
+    };
+    img.onerror = () => toast('Не удалось загрузить картинку', 'error');
+    img.src = src;
+  }
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      toast('Это не изображение', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => loadImage(e.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------- UI ---------- */
+  const fmt = (key, v) => {
+    if (key === 'shadowDark' || key === 'grain' || key === 'vignette') return Math.round(v*100) + '%';
+    if (key === 'scale') return Number(v).toFixed(2);
+    if (key === 'animSpeed' || key === 'animIntensity') return Number(v).toFixed(2) + '×';
+    if (key === 'rot') return Math.round(v) + '°';
+    return Math.round(v);
+  };
+
+  function syncUI() {
+    document.querySelectorAll('input[type=range][data-key]').forEach(inp => {
+      const k = inp.dataset.key;
+      inp.value = state[k];
+      const out = document.querySelector(`[data-val="${k}"]`);
+      if (out) out.textContent = fmt(k, state[k]);
+    });
+    document.getElementById('edgeHighlight').checked = state.edgeHighlight;
+    document.getElementById('transparent').checked = state.transparent;
+    document.getElementById('bg').value = state.bg;
+    document.getElementById('animMode').value = state.animMode;
+    canvas.classList.toggle('transparent', state.transparent);
+    document.getElementById('bgRow').style.opacity = state.transparent ? 0.4 : 1;
+  }
+
+  /* ---------- tabs ---------- */
+  function bindTabs() {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-content').forEach(c => {
+          c.classList.toggle('active', c.dataset.tabContent === target);
+        });
+      });
+    });
+  }
+
+  /* ---------- bindings ---------- */
+  function bind() {
+    bindTabs();
+
+    const fileInput = document.getElementById('file');
+    document.getElementById('pickBtn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) loadFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    document.querySelectorAll('input[type=range][data-key]').forEach(inp => {
+      const k = inp.dataset.key;
+      inp.addEventListener('input', () => {
+        state[k] = parseFloat(inp.value);
+        const out = document.querySelector(`[data-val="${k}"]`);
+        if (out) out.textContent = fmt(k, state[k]);
+        if (k === 'animSpeed' || k === 'animIntensity') return;
+        render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+      });
+    });
+
+    document.getElementById('edgeHighlight').addEventListener('change', e => {
+      state.edgeHighlight = e.target.checked;
+      render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+    });
+    document.getElementById('transparent').addEventListener('change', e => {
+      state.transparent = e.target.checked;
+      canvas.classList.toggle('transparent', state.transparent);
+      document.getElementById('bgRow').style.opacity = state.transparent ? 0.4 : 1;
+      render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+    });
+    document.getElementById('bg').addEventListener('input', e => {
+      state.bg = e.target.value;
+      if (!state.transparent) render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+    });
+
+    document.getElementById('animMode').addEventListener('change', e => {
+      state.animMode = e.target.value;
+      updateAnimState();
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = presets[btn.dataset.preset];
+        if (!p) return;
+        Object.assign(state, p);
+        syncUI();
+        render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+        toast('Пресет «' + btn.textContent.trim() + '»', 'success');
+      });
+    });
+
+    document.getElementById('reseed').addEventListener('click', () => {
+      state.seed = Math.floor(Math.random() * 1000000);
+      render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+    });
+
+    document.getElementById('centerBtn').addEventListener('click', () => {
+      state.posX = 0; state.posY = 0;
+      render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+      toast('Карточка в центре', 'success');
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      Object.assign(state, defaults);
+      state.posX = 0; state.posY = 0;
+      state.transparent = false;
+      state.bg = '#f3ede2';
+      state.seed = Math.floor(Math.random() * 1000000);
+      if (state.img) {
+        state.scale = Math.min(SIZE*0.78/state.imgW, SIZE*0.78/state.imgH, 2.5);
+      }
+      syncUI();
+      updateAnimState();
+      render(0);
+      toast('Настройки сброшены');
+    });
+
+    document.getElementById('downloadPng').addEventListener('click', exportPNG);
+
+    const videoBtn = document.getElementById('downloadVideo');
+    if (!canRecord) { videoBtn.disabled = true; videoBtn.title = 'Браузер не поддерживает запись'; }
+    videoBtn.addEventListener('click', async () => {
+      if (!state.img) { toast('Сначала загрузите картинку', 'error'); return; }
+      const format = document.getElementById('videoFormat').value;
+      const duration = parseFloat(document.getElementById('videoDuration').value);
+      await exportVideo(format, duration);
+    });
+
+    // drag & drop
+    const stage = document.getElementById('stage');
+    let dragDepth = 0;
+    ['dragenter','dragover'].forEach(ev => {
+      stage.addEventListener(ev, e => {
+        e.preventDefault();
+        if (ev === 'dragenter') dragDepth++;
+        stage.classList.add('drag');
+      });
+    });
+    ['dragleave','drop'].forEach(ev => {
+      stage.addEventListener(ev, e => {
+        e.preventDefault();
+        if (ev === 'dragleave') { dragDepth--; if (dragDepth <= 0) { dragDepth = 0; stage.classList.remove('drag'); } }
+        if (ev === 'drop') {
+          dragDepth = 0; stage.classList.remove('drag');
+          const f = e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) loadFile(f);
+        }
+      });
+    });
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => e.preventDefault());
+
+    window.addEventListener('paste', e => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const it of items) {
+        if (it.type.startsWith('image/')) { loadFile(it.getAsFile()); break; }
+      }
+    });
+
+    canvas.addEventListener('click', () => { if (!state.img) fileInput.click(); });
+
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', e => {
+      if (!state.img) return;
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const k = SIZE / rect.width;
+      state.posX += (e.clientX - lastX) * k;
+      state.posY += (e.clientY - lastY) * k;
+      lastX = e.clientX; lastY = e.clientY;
+      if (animFrameId === null) render(0);
+    });
+    const endDrag = e => {
+      if (!dragging) return;
+      dragging = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch(_){}
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    canvas.addEventListener('wheel', e => {
+      if (!state.img) return;
+      e.preventDefault();
+      const k = e.deltaY < 0 ? 1.06 : 1/1.06;
+      state.scale = Math.min(6, Math.max(0.05, state.scale * k));
+      syncUI();
+      if (animFrameId === null) render(0);
+    }, { passive: false });
+
+    canvas.addEventListener('dblclick', () => {
+      state.posX = 0; state.posY = 0;
+      if (animFrameId === null) render(0);
+    });
+  }
+
+  /* ---------- exports ---------- */
+  function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+  async function exportPNG() {
+    if (!state.img) { toast('Сначала загрузите картинку', 'error'); return; }
+    render(animFrameId ? (performance.now() - animStart) / 1000 : 0);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    if (!blob) { toast('Не удалось создать PNG', 'error'); return; }
+    downloadBlob(blob, `card-${Date.now()}.png`);
+    toast('PNG сохранён', 'success');
+  }
+  async function exportVideo(format, duration) {
+    if (!canRecord) { toast('Запись видео не поддерживается', 'error'); return; }
+    if (recording) { toast('Запись уже идёт', 'error'); return; }
+
+    let mimeType = '';
+    if (format === 'mp4') {
+      mimeType = ['video/mp4;codecs=avc1','video/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    } else {
+      mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']
+        .find(t => MediaRecorder.isTypeSupported(t)) || '';
+    }
+    if (!mimeType) { toast('Формат не поддерживается браузером', 'error'); return; }
+
+    const savedTransparent = state.transparent;
+    const savedAnimMode = state.animMode;
+
+    if (format === 'mp4' && state.transparent) {
+      state.transparent = false;
+      canvas.classList.remove('transparent');
+    }
+    if (state.animMode === 'none') {
+      state.animMode = 'float';
+      document.getElementById('animMode').value = 'float';
+    }
+
+    const stream = canvas.captureStream(30);
+    const opts = { mimeType };
+    if (mimeType.includes('webm')) opts.videoBitsPerSecond = 10000000;
+
+    let rec;
+    try { rec = new MediaRecorder(stream, opts); }
+    catch (e) {
+      toast('Ошибка: ' + e.message, 'error');
+      state.transparent = savedTransparent;
+      state.animMode = savedAnimMode;
+      return;
+    }
+
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const blobPromise = new Promise(resolve => {
+      rec.onstop = () => resolve(new Blob(chunks, { type: mimeType.split(';')[0] }));
+    });
+
+    ensureAnimLoop();
+    recording = { recorder: rec, duration, startTime: performance.now() };
+    document.getElementById('recIndicator').classList.add('show');
+    document.getElementById('recTime').textContent = '0.0';
+    try { rec.start(); }
+    catch (e) {
+      toast('Ошибка запуска записи: ' + e.message, 'error');
+      recording = null;
+      document.getElementById('recIndicator').classList.remove('show');
+      state.transparent = savedTransparent;
+      state.animMode = savedAnimMode;
+      return;
+    }
+
+    const blob = await blobPromise;
+    recording = null;
+    document.getElementById('recIndicator').classList.remove('show');
+
+    state.transparent = savedTransparent;
+    state.animMode = savedAnimMode;
+    document.getElementById('animMode').value = savedAnimMode;
+    syncUI();
+    updateAnimState();
+
+    if (!blob || blob.size === 0) { toast('Не удалось записать видео', 'error'); return; }
+
+    const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+    downloadBlob(blob, `card-${Date.now()}.${ext}`);
+    toast(`Видео сохранено (${ext.toUpperCase()})`, 'success');
+  }
+
+  /* ---------- toast ---------- */
+  let toastTimer = null;
+  function toast(msg, type = '') {
+    const el = document.createElement('div');
+    el.className = 'toast' + (type ? ' toast-' + type : '');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 300);
+    }, 2400);
+  }
+
+  /* ---------- init ---------- */
+  canvas.classList.add('empty');
+  bind();
+  syncUI();
+  render(0);
+})();
+</script>
+</body>
+</html>
